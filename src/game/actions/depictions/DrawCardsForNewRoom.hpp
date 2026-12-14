@@ -1,7 +1,7 @@
 #pragma once
 #include "game/actions/AbstractAction.h"
 #include "game/state.h"
-#include "lib/sdl2wrapper/Logger.h"
+#include "lib/sdl2w/Logger.h"
 
 namespace program {
 namespace actions {
@@ -23,8 +23,7 @@ protected:
     }
 
     if (numCardsRemaining <= 0) {
-      sdl2w::Logger().get(sdl2w::LogType::ERROR)
-          << "Dispatch::init window is nullptr" << sdl2w::Logger::endl;
+      LOG(ERROR) << "Dispatch::init window is nullptr" << LOG_ENDL;
       return;
     }
 

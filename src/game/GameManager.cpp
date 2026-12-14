@@ -13,8 +13,10 @@
 #include "game/utils/timer.hpp"
 #include "game/utils/cardanim.hpp"
 #include "game/utils/transform.hpp"
-#include "lib/sdl2wrapper/AssetLoader.h"
-#include "lib/sdl2wrapper/Window.h"
+#include "lib/sdl2w/AssetLoader.h"
+#include "lib/sdl2w/Draw.h"
+#include "lib/sdl2w/Store.h"
+#include "lib/sdl2w/Window.h"
 
 namespace program {
 GameManager::GameManager(sdl2w::Window& windowA)
@@ -25,8 +27,11 @@ GameManager::GameManager(sdl2w::Window& windowA)
 GameManager::~GameManager() {}
 
 void GameManager::load() {
-  sdl2w::loadAssetsFromFile("sprite", "assets/resSprites.txt");
-  sdl2w::loadAssetsFromFile("sound", "assets/resSounds.txt");
+  sdl2w::AssetLoader assetLoader(window.getDraw(), window.getStore());
+  assetLoader.loadAssetsFromFile(sdl2w::DEPRECATED_ASSET_TYPE_SPRITE,
+                                 "assets/resSprites.txt");
+  assetLoader.loadAssetsFromFile(sdl2w::DEPRECATED_ASSET_TYPE_SOUND,
+                                 "assets/resSounds.txt");
   auto hiscores = hiscore::getHighScores();
   if (hiscores.size()) {
     state.wins = hiscores[0].score;
@@ -395,12 +400,15 @@ void GameManager::render() {
   if (state.ui.renderFistAttack) {
     double fistOffsetX = cardanim::getAnimOffsetX(state.ui.fistAnim);
     double fistOffsetY = cardanim::getAnimOffsetY(state.ui.fistAnim);
-    window.drawSprite("card_fist_0",
-                      WEAPON_UI_POS.first + fistOffsetX,
-                      WEAPON_UI_POS.second + fistOffsetY,
-                      true,
-                      0,
-                      {CARD_SCALE, CARD_SCALE});
+    window.getDraw().drawSprite(
+        window.getStore().getSprite("card_fist_0"),
+        sdl2w::RenderableParams{
+            .scale = {static_cast<double>(CARD_SCALE),
+                      static_cast<double>(CARD_SCALE)},
+            .x = static_cast<int>(WEAPON_UI_POS.first + fistOffsetX),
+            .y = static_cast<int>(WEAPON_UI_POS.second + fistOffsetY),
+            .centered = true,
+        });
   }
 
   if (state.ui.inputMode == InputMode::CONFIRM) {

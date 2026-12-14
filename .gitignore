@@ -17,3 +17,7 @@ output.log
 hiscore.txt
 node_modules/
 yarn.lock
+sdl2w/
+build/
+web/SCOUNDREL.js
+web/SCOUNDREL.data

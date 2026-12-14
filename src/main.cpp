@@ -1,117 +1,148 @@
 #include "game/GameManager.h"
 #include "game/state.h"
-#include "game/utils/timer.hpp"
-#include "lib/sdl2wrapper/Localization.h"
-#include "lib/sdl2wrapper/Logger.h"
-#include "lib/sdl2wrapper/Store.h"
-#include "lib/sdl2wrapper/Window.h"
+#include "lib/sdl2w/Draw.h"
+#include "lib/sdl2w/EmscriptenHelpers.h"
+#include "lib/sdl2w/Events.h"
+#include "lib/sdl2w/Init.h"
+#include "lib/sdl2w/L10n.h"
+#include "lib/sdl2w/Logger.h"
+#include "lib/sdl2w/Store.h"
+#include "lib/sdl2w/Window.h"
+#include <algorithm>
+#include <cstdlib>
+#include <ctime>
+#include <exception>
+#ifdef __vita__
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+#include <psp2/io/stat.h>
+#endif
 
-using sdl2w::Logger;
-using sdl2w::LogType;
+void runProgram(int argc, char* argv[]) {
+  sdl2w::L10n::init(std::vector<std::string>({"en"}));
+  sdl2w::L10n::setEnabled(false);
 
-void renderLoadingScreen(sdl2w::Window& window) {
-  const std::vector<std::string> lines = {
-      //
-      "                                _(_)_ ",
-      "                               (_)@(_)",
-      "                                 (_)  ",
-      " _                                |   ",
-      "|_)  _  ._  o  _. ._ _  o ._    (\\|/) ",
-      "|_) (/_ | | | (_| | | | | | |    \\|/  ",
-      "^^^ ^^^^^^ _| ^^^^ ^^^  ^^^^^^ ^^^^^^ ",
-      //
-  };
-  auto windowWidth = window.renderWidth;
-  auto windowHeight = window.renderHeight;
-  const double x = (windowWidth / 2.f);
-  const double y = (windowHeight / 2.f);
-  window.setBackgroundColor({16, 30, 41});
-  window.setCurrentFont("monofonto", 16);
-  for (int i = 0; i < static_cast<int>(lines.size()); i++) {
-    window.drawTextCentered(lines[i], x, y + i * 20 - 100, {244, 126, 27});
-  }
-  window.setCurrentFont("monofonto", 24);
-  window.drawTextCentered("Have fun!", x, y + 50, {255, 255, 255});
-}
+  sdl2w::Store store;
+  sdl2w::Window window(store,
+                       {
+                           .mode = sdl2w::DrawMode::GPU,
+                           .title = TRANSLATE("Scoundrel"),
+                           .w = program::WINDOW_WIDTH,
+                           .h = program::WINDOW_HEIGHT,
+                           .x = 25,
+                           .y = 50,
+                           .renderW = program::WINDOW_WIDTH,
+                           .renderH = program::WINDOW_HEIGHT,
+                       });
 
-void setLanguage(int argc, char* argv[]) {
-  std::string langArg = "en";
-  for (int i = 1; i < argc; i++) {
-    std::string arg = argv[i];
-    if (arg == "--language" && (i + 1) < argc) {
-      langArg = argv[++i];
+  sdl2w::setupStartupArgs(argc, argv, window);
+  window.getDraw().setBackgroundColor({0, 0, 0, 255});
+  window.getStore().loadAndStoreFont("default", "assets/cabal.ttf");
+  window.getStore().loadAndStoreFont("monofonto", "assets/monofonto.ttf");
+
+  program::GameManager game(window);
+  game.load();
+  window.setSoundPct(33);
+
+  auto& events = window.getEvents();
+  events.setKeyboardEvent(sdl2w::ON_KEY_PRESS, [&](std::string_view key, int) {
+    game.handleKeyPress(std::string(key));
+  });
+  events.setMouseEvent(sdl2w::ON_MOUSE_DOWN, [&](int x, int y, int button) {
+    if (button == sdl2w::Events::MOUSE_BUTTON_LEFT) {
+      game.handleMouseClick(x, y);
     }
-  }
-  sdl2w::L10n::setLanguage(langArg);
-}
+  });
+  events.setMouseEvent(sdl2w::ON_MOUSE_MOVE, [&](int x, int y, int) {
+    game.handleMouseMove(x, y);
+  });
 
-int main(int argc, char* argv[]) {
-#ifndef __EMSCRIPTEN__
-  Logger::setLogToFile(true);
-#endif
-
-  Logger().get(LogType::INFO) << "Start program" << Logger::endl;
-  srand(time(NULL));
-  try {
-    sdl2w::Window window(
-        "Scoundrel", program::WINDOW_WIDTH, program::WINDOW_HEIGHT, 25, 50);
-    window.setBackgroundColor({0, 0, 0});
-
-    sdl2w::Store::createFont("monofonto", "assets/monofonto.ttf");
-    sdl2w::Store::createFont("default", "assets/cabal.ttf");
-    window.setCurrentFont("default", 18);
-
-#ifdef __EMSCRIPTEN__
-    renderLoadingScreen(window);
-#else
-    program::timer::Timer loadingTimer = {1000, 0};
-    window.startRenderLoop([&]() {
-      renderLoadingScreen(window);
-      program::timer::update(loadingTimer,
-                             std::min(window.getDeltaTimeMs(), 100));
-      return !program::timer::isComplete(loadingTimer);
-    });
-#endif
-
-    program::GameManager game(window);
-    game.load();
-    window.setVolume(33);
-    sdl2w::L10n::init();
-    setLanguage(argc, argv);
-
-    // sdl2w::Store::logSprites();
-
-    auto& events = window.getEvents();
-    events.setKeyboardEvent(
-        "keypress", [&](const std::string& key) { game.handleKeyPress(key); });
-    events.setMouseEvent("mousedown", [&](int x, int y, int button) {
-      if (button == sdl2w::Events::MOUSE_BUTTON_LEFT) {
-        game.handleMouseClick(x, y);
+#ifdef __vita__
+  events.setEventHandler([&](SDL_Event e) {
+    if (e.type == SDL_FINGERDOWN || e.type == SDL_FINGERMOTION) {
+      const SDL_TouchID frontTouch = SDL_GetTouchDevice(0);
+      if (SDL_GetNumTouchDevices() == 0 || e.tfinger.touchId == frontTouch) {
+        const double sx = e.tfinger.x * 960.0;
+        const double sy = e.tfinger.y * 544.0;
+        if (sx >= 117.0 && sx <= 117.0 + 725.0) {
+          const int gx = static_cast<int>(((sx - 117.0) / 725.0) *
+                                          program::WINDOW_WIDTH);
+          const int gy =
+              static_cast<int>((sy / 544.0) * program::WINDOW_HEIGHT);
+          game.handleMouseMove(gx, gy);
+          if (e.type == SDL_FINGERDOWN) {
+            game.handleMouseClick(gx, gy);
+          }
+        }
       }
-    });
-    events.setMouseEvent(
-        "mousemove", [&](int x, int y, int) { game.handleMouseMove(x, y); });
+    }
+  });
+  SDL_Texture* bezelTex = nullptr;
+#endif
 
-    Logger().get(LogType::INFO) << "Start loop" << Logger::endl;
+  auto _initializeLoop = [&]() {
+    sdl2w::renderSplash(window);
+    return true;
+  };
+
+  auto _onInitialized = [&]() {
+#ifdef __vita__
+    bezelTex = IMG_LoadTexture(window.getDraw().getSdlRenderer(),
+                               "app0:assets/vita_bezel.png");
+    if (bezelTex) {
+      window.getDraw().setBezelTexture(bezelTex);
+    }
+#endif
     game.start();
-    window.startRenderLoop([&]() {
-      window.setBackgroundColor({10, 10, 10});
-      window.setCurrentFont("default", 18);
+  };
 
-#ifndef __EMSCRIPTEN__
+  auto _mainLoop = [&]() {
+    window.getDraw().setBackgroundColor({10, 10, 10, 255});
+
+    if (!emshelpers::isEmscriptenEnv()) {
       if (events.isKeyPressed("Escape")) {
         return false;
       }
+    }
+
+    game.update(std::min(window.getDeltaTime(), 100));
+    game.render();
+    return true;
+  };
+
+  window.setInitTimeMax(500);
+  window.startRenderLoop(_initializeLoop, _onInitialized, _mainLoop);
+
+#ifdef __vita__
+  if (bezelTex) {
+    window.getDraw().setBezelTexture(nullptr);
+    SDL_DestroyTexture(bezelTex);
+  }
+#endif
+}
+
+int main(int argc, char* argv[]) {
+#ifdef __vita__
+  sceIoMkdir("ux0:data/SCOUNDREL", 0777);
+  sdl2w::Logger::setLogToFile(true, "ux0:data/SCOUNDREL/output.log");
+#elif !defined(__EMSCRIPTEN__)
+  sdl2w::Logger::setLogToFile(true);
 #endif
 
-      game.update(std::min(window.getDeltaTimeMs(), 100));
-      game.render();
-      return true;
-    });
-
+  LOG(INFO) << "Start program" << LOG_ENDL;
+  try {
+#ifdef __vita__
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#endif
+    sdl2w::Window::init();
+    srand(time(NULL));
+    runProgram(argc, argv);
+    sdl2w::Window::unInit();
   } catch (const std::string& e) {
-    Logger().get(LogType::ERROR) << e << Logger::endl;
+    LOG(ERROR) << e << LOG_ENDL;
+  } catch (const std::exception& e) {
+    LOG(ERROR) << e.what() << LOG_ENDL;
   }
-
-  Logger().get(LogType::INFO) << "End program" << Logger::endl;
+  LOG(INFO) << "End program" << LOG_ENDL;
+  return 0;
 }

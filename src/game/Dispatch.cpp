@@ -1,9 +1,6 @@
 #include "Dispatch.h"
-#include "game/Dispatch.h"
 #include "game/state.h"
-
-using sdl2w::Logger;
-using sdl2w::LogType;
+#include "lib/sdl2w/Logger.h"
 
 namespace program {
 
@@ -13,8 +10,7 @@ Dispatch& Dispatch::get() { return Dispatch::singleton; }
 
 void Dispatch::init(State* state) {
   if (state == nullptr) {
-    Logger().get(LogType::ERROR)
-        << "Dispatch::init window is nullptr" << Logger::endl;
+    LOG(ERROR) << "Dispatch::init window is nullptr" << LOG_ENDL;
     return;
   }
   Dispatch::singleton.state = state;

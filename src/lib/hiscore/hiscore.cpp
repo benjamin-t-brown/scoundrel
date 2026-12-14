@@ -1,11 +1,18 @@
 #include "hiscore.h"
-#include "lib/sdl2wrapper/AssetLoader.h"
-#include "lib/sdl2wrapper/Logger.h"
+#include "lib/sdl2w/AssetLoader.h"
+#include "lib/sdl2w/Logger.h"
 #include <sstream>
+#ifdef __vita__
+#include <psp2/io/stat.h>
+#endif
 
 namespace hiscore {
 bool isLoaded = false;
+#ifdef __vita__
+std::string hiscorePath = "ux0:data/SCOUNDREL/hiscore.txt";
+#else
 std::string hiscorePath = "hiscore.txt";
+#endif
 std::vector<HiscoreRow> hiscores;
 
 std::vector<HiscoreRow> parseHiscoreText(const std::string& hiscoreText) {
@@ -17,8 +24,7 @@ std::vector<HiscoreRow> parseHiscoreText(const std::string& hiscoreText) {
     std::string name;
     int score;
     lineStream >> name >> score;
-    sdl2w::Logger().get() << "Parsed hiscore: " << name << " " << score
-                          << sdl2w::Logger::endl;
+    LOG(INFO) << "Parsed hiscore: " << name << " " << score << LOG_ENDL;
     hiscores.push_back({name, score});
   }
   return hiscores;
@@ -51,6 +57,10 @@ std::vector<HiscoreRow> getHighScores() {
 
 void saveHighScores(const std::vector<HiscoreRow>& hiscoresA) {
   hiscores = hiscoresA;
+
+#ifdef __vita__
+  sceIoMkdir("ux0:data/SCOUNDREL", 0777);
+#endif
 
   std::string content = "";
   for (auto& score : hiscoresA) {

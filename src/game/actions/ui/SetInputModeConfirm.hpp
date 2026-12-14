@@ -4,7 +4,7 @@
 #include "game/actions/AbstractAction.h"
 #include "game/actions/ui/HoverConfirmButton.hpp"
 #include "game/calculations.hpp"
-#include "lib/sdl2wrapper/Localization.h"
+#include "lib/sdl2w/L10n.h"
 
 namespace program {
 namespace actions {
@@ -14,15 +14,13 @@ protected:
   std::string getMessage() {
     switch (type) {
     case CONFIRM_HEAL:
-      return sdl2w::L10n::trans(LOCSTR("Use this card to heal?"));
+      return TRANSLATE("Use this card to heal?");
     case CONFIRM_FLEE:
-      return sdl2w::L10n::trans(
-          LOCSTR("Are you sure you wish to flee?"));
+      return TRANSLATE("Are you sure you wish to flee?");
     case CONFIRM_CHOOSE_WEAPON:
-      return sdl2w::L10n::trans(LOCSTR("Pick up this weapon?"));
+      return TRANSLATE("Pick up this weapon?");
     case PICK_WEAPON_TO_ATTACK_WITH:
-      return sdl2w::L10n::trans(
-          LOCSTR("Attack with which weapon?"));
+      return TRANSLATE("Attack with which weapon?");
     default:
       return "";
     }
@@ -51,7 +49,7 @@ protected:
           stateRef.ui.cursorInds.confirm = 1;
           stateRef.ui.confirmData.leftDisabled = true;
           stateRef.ui.confirmData.leftHelpText =
-              sdl2w::L10n::trans(LOCSTR("You must attack a weaker monster with this weapon."));
+              TRANSLATE("You must attack a weaker monster with this weapon.");
         }
         transform::moveTo(
             stateRef.currentWeapon.value().pos,
@@ -70,13 +68,13 @@ protected:
       } else {
         stateRef.ui.cursorInds.confirm = 1;
         stateRef.ui.confirmData.leftHelpText =
-            sdl2w::L10n::trans(LOCSTR("You have no weapon."));
+            TRANSLATE("You have no weapon.");
         stateRef.ui.confirmData.leftDisabled = true;
       }
     } else if (type == CONFIRM_CHOOSE_WEAPON) {
       if (stateRef.currentWeapon.has_value()) {
-        stateRef.ui.confirmData.leftHelpText = sdl2w::L10n::trans(
-            LOCSTR("This will replace your current weapon."));
+        stateRef.ui.confirmData.leftHelpText =
+            TRANSLATE("This will replace your current weapon.");
       }
     }
 

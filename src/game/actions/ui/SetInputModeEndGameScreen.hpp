@@ -1,7 +1,7 @@
 #pragma once
 #include "game/state.h"
 #include "game/actions/AbstractAction.h"
-#include "lib/sdl2wrapper/Localization.h"
+#include "lib/sdl2w/L10n.h"
 
 namespace program {
 namespace actions {
@@ -16,11 +16,9 @@ protected:
     stateRef.ui.actionPreviewData.visible = false;
     stateRef.isVictory = isVictory;
     stateRef.ui.titleMessage =
-        isVictory
-            ? sdl2w::L10n::trans(LOCSTR("You win!"))
-            : sdl2w::L10n::trans(LOCSTR("You are defeated."));
-    stateRef.ui.instructionMessage = sdl2w::L10n::trans(
-        LOCSTR("Press any button to continue."));
+        isVictory ? TRANSLATE("You win!") : TRANSLATE("You are defeated.");
+    stateRef.ui.instructionMessage =
+        TRANSLATE("Press any button to continue.");
     if (isVictory) {
       stateRef.ui.soundsToPlay.push_back("victory");
     } else {

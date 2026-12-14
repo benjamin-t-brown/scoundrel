@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/sdl2wrapper/Logger.h"
+#include "lib/sdl2w/Logger.h"
 #ifdef __GNUG__
 #include <cxxabi.h>
 #endif
@@ -15,7 +15,7 @@ protected:
   State* state = nullptr;
 
   virtual void act() {
-    sdl2w::Logger().get(sdl2w::WARN) << "AbstractAction::act() called noop";
+    LOG(WARN) << "AbstractAction::act() called noop" << LOG_ENDL;
   };
 
 public:

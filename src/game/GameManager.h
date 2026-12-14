@@ -2,7 +2,7 @@
 
 #include "client/Render.h"
 #include "game/state.h"
-#include "lib/sdl2wrapper/Window.h"
+#include "lib/sdl2w/Window.h"
 
 namespace program {
 
