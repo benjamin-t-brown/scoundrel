@@ -396,6 +396,24 @@ function LIB() {
     }
   };
 
+  this.notifyTargetWindowSize = function (width, height) {
+    console.log('[IFRAME] Target window size', width, height);
+    config.targetWidth = width;
+    config.targetHeight = height;
+    thisWindow.TARGET_WIDTH = width;
+    thisWindow.TARGET_HEIGHT = height;
+    const canvas = document.getElementById('canvas');
+    if (canvas) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    this.notifyParentFrame('TARGET_WINDOW_SIZE', { w: width, h: height });
+  };
+
+  this.notifyGameGeneric = function (payload) {
+    this.notifyParentFrame('GAME_GENERIC', payload);
+  };
+
   this.notifyGameReady = function () {
     console.log('notify game ready');
     // wait just a bit to show the game so the audio doesn't glitch out (like it does for some reason for wasm stuff that has debug on)
